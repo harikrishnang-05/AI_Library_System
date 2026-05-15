@@ -1,0 +1,31 @@
+/* static/payment.css */
+body {
+    background: #f3f3f3;
+    font-family: Arial;
+}
+
+.container {
+    width: 350px;
+    margin: 100px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.card {
+    background: #fafafa;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 5px;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    background: orange;
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+}

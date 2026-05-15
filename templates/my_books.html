@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>My Books | The Archive</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;700&family=Manrope:wght@300;400;600;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+    darkMode:"class",
+    theme:{ extend:{ colors:{
+        "primary":"#f2ca50","primary-container":"#d4af37",
+        "surface":"#10131a","background":"#0b0e14",
+        "surface-container":"#1d2026","surface-container-low":"#191c22",
+        "surface-container-high":"#272a31",
+        "on-surface":"#e1e2eb","on-surface-variant":"#d0c5af",
+        "outline-variant":"#4d4635","on-primary":"#3c2f00"
+    }, fontFamily:{ headline:["Noto Serif","serif"], body:["Manrope","sans-serif"] } } }
+}
+</script>
+<style>
+.material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24}
+.gold-text{background:linear-gradient(135deg,#f2ca50,#d4af37);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.book-card{transition:transform .2s,box-shadow .2s}
+.book-card:hover{transform:translateY(-4px);box-shadow:0 20px 40px rgba(242,202,80,.07)}
+.filter-btn{transition:all .2s;border:1px solid rgba(77,70,53,.5);color:#d0c5af}
+.filter-btn:hover{border-color:rgba(212,175,55,.4);color:#f2ca50}
+.filter-btn.active{background:#f2ca50;color:#3c2f00;border-color:#f2ca50;font-weight:800}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body class="bg-background text-on-surface font-body">
+
+<!-- Navbar -->
+<header class="fixed top-0 w-full z-50 bg-[#0B0E14]/80 backdrop-blur-xl border-b border-outline-variant/10">
+<nav class="flex justify-between items-center px-8 py-4 max-w-screen-2xl mx-auto">
+    <a href="/" class="text-2xl font-bold tracking-tighter text-[#D4AF37] font-headline">The Archive</a>
+    <div class="flex items-center gap-6">
+        <a class="text-on-surface-variant hover:text-primary transition-colors font-headline text-sm" href="/">Home</a>
+        <a class="text-on-surface-variant hover:text-primary transition-colors font-headline text-sm" href="/books">Browse</a>
+        <a class="text-primary font-headline text-sm border-b border-primary pb-0.5" href="/my-books">My Books</a>
+        <a class="text-on-surface-variant hover:text-primary transition-colors font-headline text-sm" href="/admin" id="nav-admin" style="display:none">Admin</a>
+        <button onclick="logout()" class="flex items-center gap-2 text-sm font-body uppercase tracking-widest text-[#D4AF37] hover:bg-surface-container px-3 py-1.5 rounded-lg transition-all">
+            <span class="material-symbols-outlined text-sm">logout</span>Logout
+        </button>
+    </div>
+</nav>
+</header>
+
+<main class="pt-24 pb-16 max-w-screen-xl mx-auto px-8">
+    <div class="mb-10">
+        <span class="text-primary font-body uppercase tracking-[0.3em] text-xs block mb-3">Your Library</span>
+        <h1 class="text-4xl font-headline font-bold text-on-surface mb-2">My <span class="gold-text italic">Books</span></h1>
+        <p class="text-on-surface-variant text-sm">Borrowed titles, due dates, and return history</p>
+    </div>
+
+    <!-- Filters -->
+    <div class="flex gap-3 flex-wrap mb-8">
+        <button onclick="setFilter('all',this)" class="filter-btn active px-5 py-2 rounded-full text-sm font-bold">All</button>
+        <button onclick="setFilter('borrowed',this)" class="filter-btn px-5 py-2 rounded-full text-sm">Borrowed</button>
+        <button onclick="setFilter('overdue',this)" class="filter-btn px-5 py-2 rounded-full text-sm">Overdue</button>
+        <button onclick="setFilter('returned',this)" class="filter-btn px-5 py-2 rounded-full text-sm">Returned</button>
+    </div>
+
+    <!-- Loading -->
+    <div id="loadingState" class="text-center py-24">
+        <span class="material-symbols-outlined text-4xl text-primary/50 block mb-3" style="animation:spin 1s linear infinite">autorenew</span>
+        <p class="text-on-surface-variant text-sm">Loading your books…</p>
+    </div>
+
+    <!-- Empty state -->
+    <div id="emptyState" class="hidden text-center py-24">
+        <span class="material-symbols-outlined block mb-4 text-on-surface-variant/20" style="font-size:4rem">menu_book</span>
+        <p class="text-on-surface-variant text-lg font-headline mb-2">No books yet</p>
+        <p class="text-on-surface-variant/60 text-sm mb-6">You haven't borrowed any books yet.</p>
+        <a href="/books" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-on-primary font-bold text-sm uppercase tracking-wider rounded-xl hover:scale-[1.02] transition-transform font-body">
+            <span class="material-symbols-outlined text-sm">explore</span>Browse Collection
+        </a>
+    </div>
+
+    <!-- Books grid -->
+    <div id="booksContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+</main>
+
+<!-- Return Modal -->
+<div id="returnModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-surface-container rounded-2xl p-8 max-w-md w-full border border-outline-variant/20 shadow-2xl">
+        <h3 class="text-xl font-headline font-bold text-on-surface mb-2">Return Book</h3>
+        <p class="text-on-surface-variant mb-6 text-sm">Returning: <span id="returnBookTitle" class="text-primary font-bold"></span></p>
+        <div class="flex gap-3">
+            <button onclick="confirmReturn()" class="flex-1 bg-primary text-on-primary font-bold py-3 rounded-xl hover:scale-[1.02] transition-transform font-body text-sm uppercase tracking-wider">Confirm Return</button>
+            <button onclick="closeReturnModal()" class="flex-1 bg-surface-container-high text-on-surface-variant py-3 rounded-xl hover:bg-surface-container-low transition-colors text-sm">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let allTransactions = [];
+let currentFilter   = 'all';
+let selectedId      = null;
+
+if (localStorage.getItem('user_role') === 'admin')
+    document.getElementById('nav-admin').style.display = 'inline';
+
+async function loadBooks() {
+    const token = localStorage.getItem('token');
+    if (!token) { window.location.href = '/login'; return; }
+
+    try {
+        const res = await fetch('/api/my-transactions', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        document.getElementById('loadingState').classList.add('hidden');
+
+        if (res.status === 401) { window.location.href = '/login'; return; }
+
+        if (!res.ok) {
+            document.getElementById('booksContainer').innerHTML =
+                '<div class="col-span-3 text-center text-red-400 py-12 font-body">Could not load books. Please refresh the page.</div>';
+            return;
+        }
+
+        const data = await res.json();
+        allTransactions = Array.isArray(data) ? data : [];
+        renderBooks();
+    } catch(e) {
+        document.getElementById('loadingState').classList.add('hidden');
+        document.getElementById('booksContainer').innerHTML =
+            '<div class="col-span-3 text-center text-red-400/80 py-12 font-body text-sm">Connection error. Please check the server is running.</div>';
+    }
+}
+
+function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderBooks();
+}
+
+function renderBooks() {
+    let list = allTransactions;
+    if (currentFilter === 'borrowed') list = list.filter(t => t.status === 'borrowed');
+    else if (currentFilter === 'returned') list = list.filter(t => t.status === 'returned');
+    else if (currentFilter === 'overdue') list = list.filter(t => t.status === 'borrowed' && t.due_date && new Date(t.due_date) < new Date());
+
+    const container = document.getElementById('booksContainer');
+    const empty     = document.getElementById('emptyState');
+
+    if (!list.length) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+    }
+    empty.classList.add('hidden');
+
+    container.innerHTML = list.map(t => {
+        const hasDue  = !!t.due_date;
+        const due     = hasDue ? new Date(t.due_date) : null;
+        const overdue = t.status === 'borrowed' && hasDue && due < new Date();
+        const daysLeft = hasDue ? Math.ceil((due - new Date()) / 86400000) : null;
+
+        const pill = t.status === 'returned'
+            ? 'bg-green-400/10 text-green-400'
+            : overdue
+                ? 'bg-red-400/10 text-red-400'
+                : 'bg-blue-400/10 text-blue-400';
+        const label = t.status === 'returned' ? '✅ Returned' : overdue ? '⚠️ Overdue' : '📖 Borrowed';
+
+        return `
+        <div class="book-card bg-surface-container rounded-2xl border border-outline-variant/20 overflow-hidden">
+            <div class="p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="flex-1 pr-3">
+                        <h3 class="font-headline font-bold text-on-surface text-base leading-tight mb-1">${esc(t.book_title)}</h3>
+                        <p class="text-on-surface-variant text-sm">${esc(t.book_author)}</p>
+                    </div>
+                    <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-bold ${pill}">${label}</span>
+                </div>
+                <div class="space-y-2 text-sm border-t border-outline-variant/20 pt-4">
+                    ${t.issue_date ? `<div class="flex justify-between"><span class="text-on-surface-variant/60 text-xs uppercase tracking-wider">Issued</span><span class="text-on-surface">${fmtDate(t.issue_date)}</span></div>` : ''}
+                    ${hasDue ? `<div class="flex justify-between items-center"><span class="text-on-surface-variant/60 text-xs uppercase tracking-wider">Due</span>
+                        <span class="${overdue ? 'text-red-400 font-bold' : 'text-on-surface'}">
+                            ${fmtDate(t.due_date)}${t.status==='borrowed'&&!overdue&&daysLeft!==null?`<span class="text-green-400 text-xs ml-1">(${daysLeft}d left)</span>`:''}
+                        </span></div>` : ''}
+                    ${t.return_date ? `<div class="flex justify-between"><span class="text-on-surface-variant/60 text-xs uppercase tracking-wider">Returned</span><span class="text-on-surface">${fmtDate(t.return_date)}</span></div>` : ''}
+                </div>
+                ${t.status === 'borrowed' ? `
+                <button onclick="openReturnModal(${t.id},'${esc(t.book_title)}')"
+                    class="mt-4 w-full py-2.5 rounded-xl border border-primary/30 text-primary text-sm font-bold hover:bg-primary hover:text-on-primary transition-all font-body">
+                    Return Book
+                </button>` : ''}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function fmtDate(s) {
+    if (!s) return '—';
+    try { return new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+    catch { return s; }
+}
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function openReturnModal(id, title) {
+    selectedId = id;
+    document.getElementById('returnBookTitle').textContent = title;
+    document.getElementById('returnModal').classList.remove('hidden');
+}
+function closeReturnModal() {
+    document.getElementById('returnModal').classList.add('hidden');
+    selectedId = null;
+}
+async function confirmReturn() {
+    if (!selectedId) return;
+    const token = localStorage.getItem('token');
+    try {
+        const res = await fetch('/api/return/' + selectedId, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
+        });
+        closeReturnModal();
+        if (res.ok) loadBooks();
+        else { const d = await res.json(); alert(d.error || 'Error returning book'); }
+    } catch(e) { alert('Network error. Please try again.'); }
+}
+function logout() {
+    ['token','access_token','user_id','user_name','user_role'].forEach(k => localStorage.removeItem(k));
+    window.location.href = '/login';
+}
+
+loadBooks();
+</script>
+</body>
+</html>

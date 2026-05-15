@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>The Archive | AI-Curated Bookstore</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;700&amp;family=Manrope:wght@300;400;600;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#f2ca50",
+                        "primary-container": "#d4af37",
+                        "surface": "#10131a",
+                        "background": "#0b0e14",
+                        "surface-container": "#1d2026",
+                        "surface-container-low": "#191c22",
+                        "surface-container-high": "#272a31",
+                        "on-surface": "#e1e2eb",
+                        "on-surface-variant": "#d0c5af",
+                        "outline-variant": "#4d4635",
+                        "on-primary": "#3c2f00"
+                    },
+                    fontFamily: {
+                        "headline": ["Noto Serif", "serif"],
+                        "body": ["Manrope", "sans-serif"],
+                        "label": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .ink-diffusion-bg {
+            background: radial-gradient(circle at 50% 50%, #191c22 0%, #0b0e14 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .ink-diffusion-bg::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background: transparent url('https://www.transparenttextures.com/patterns/stardust.png') repeat;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+        .book-3d-card {
+            transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.5s ease;
+            transform-style: preserve-3d;
+        }
+        .book-3d-card:hover {
+            transform: translateY(-10px) rotateY(-10deg) rotateX(5deg);
+            box-shadow: -20px 20px 40px rgba(233,195,73,0.15);
+        }
+        
+        /* High-quality image rendering for books */
+        .book-3d-card img {
+            image-rendering: high-quality;
+            image-rendering: crisp-edges;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            -webkit-font-smoothing: antialiased;
+            will-change: transform;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        /* Ensure all images render crisply */
+        img {
+            image-rendering: high-quality;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #f2ca50 0%, #d4af37 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* Spinner & Loading */
+        .spinner {
+            border: 3px solid rgba(212, 175, 55, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid #D4AF37;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body selection:bg-primary/30">
+<!-- Navigation -->
+<header class="fixed top-0 w-full z-50 bg-[#0B0E14]/60 backdrop-blur-xl border-b border-outline-variant/10 shadow-[0_20px_40px_rgba(233,195,73,0.06)] navbar">
+<nav class="flex justify-between items-center w-full px-8 py-4 max-w-screen-2xl mx-auto">
+<div class="text-2xl font-bold tracking-tighter text-[#D4AF37] font-headline logo">
+            The Archive
+        </div>
+<div class="flex-1 max-w-md mx-8 relative hidden md:block">
+<input class="w-full bg-surface-container-low border border-outline-variant/20 rounded-full px-10 py-2 text-sm focus:ring-1 focus:ring-primary/40 transition-all placeholder:text-on-surface-variant/50" id="search" placeholder="Search the collection..." type="text"/>
+<span class="material-symbols-outlined absolute left-3 top-2 text-on-surface-variant/50 text-sm">search</span>
+</div>
+<div class="flex items-center gap-8 nav-links">
+<a class="text-primary border-b border-primary pb-1 font-headline tracking-tight text-sm" href="/">Home</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-headline tracking-tight text-sm" href="/books">Browse</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-headline tracking-tight text-sm" href="/my-books" id="nav-my-books" style="display:none;">My Books</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-headline tracking-tight text-sm" href="/admin" id="nav-admin" style="display:none;">Admin</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-headline tracking-tight text-sm" href="/login" id="nav-login">Login</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-headline tracking-tight text-sm" href="/register" id="nav-register">Register</a>
+<button class="flex items-center gap-2 hover:bg-surface-variant/50 px-3 py-1.5 rounded-lg transition-all text-sm font-label uppercase tracking-widest text-[#D4AF37]" id="nav-logout" onclick="logout(); return false;" style="display:none;">
+<span class="material-symbols-outlined text-sm">logout</span>
+                Logout
+            </button>
+</div>
+</nav>
+</header>
+<main class="pt-20">
+<!-- Hero Section -->
+<section class="ink-diffusion-bg min-h-[500px] flex flex-col items-center justify-center px-6 py-20 text-center hero">
+<div class="max-w-4xl z-10">
+<span class="text-primary font-label uppercase tracking-[0.3em] mb-6 block text-xs">Curated by Intelligence</span>
+<h1 class="text-5xl md:text-7xl font-headline font-bold tracking-tighter text-on-surface mb-8 leading-[1.1]">
+                Discover Your Next <span class="gold-gradient-text italic">Obsession</span>
+</h1>
+<p class="text-lg md:text-xl font-body text-on-surface-variant max-w-2xl mx-auto mb-12 font-light leading-relaxed">
+                Where timeless literature meets neural precision. The Archive uses AI to bridge the gap between your soul and the written word.
+            </p>
+</div>
+</section>
+<!-- AI Recommendation Section -->
+<section class="max-w-screen-2xl mx-auto px-8 -mt-24 mb-24 relative z-20 ai-section">
+<div class="bg-surface-container-high/60 backdrop-blur-2xl p-10 rounded-3xl border border-outline-variant/20 shadow-2xl ai-container">
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+<div>
+<h2 class="text-3xl font-headline font-bold text-on-surface flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" data-icon="auto_awesome">auto_awesome</span>
+                        Neural Oracle
+                    </h2>
+<p class="text-on-surface-variant/70 text-sm mt-1">Describe a feeling, a place, or a question...</p>
+</div>
+<div class="flex items-center gap-4 bg-background/50 px-4 py-2 rounded-xl border border-outline-variant/10 user-info" id="user-section" style="display:none;">
+<div class="flex flex-col">
+<span class="text-[10px] uppercase tracking-widest text-on-surface-variant/60 font-bold">Authenticated</span>
+<span class="text-sm font-bold text-primary" id="user-name"></span>
+</div>
+<button class="p-2 text-on-surface-variant hover:text-error transition-colors" onclick="logout()">
+<span class="material-symbols-outlined text-sm">logout</span>
+</button>
+</div>
+</div>
+<div class="flex flex-col md:flex-row gap-3 ai-search-box">
+<input class="flex-1 bg-background/80 border border-outline-variant/30 rounded-2xl px-6 py-5 text-lg focus:ring-2 focus:ring-primary/40 transition-all placeholder:text-on-surface-variant/40 text-on-surface" id="ai-query" placeholder="e.g., 'A rainy evening in Paris', 'Philosophical mysteries', 'Modern classics about nature'" type="text"/>
+<button class="bg-gradient-to-br from-primary to-primary-container text-on-primary font-bold px-10 py-5 rounded-2xl transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-primary/10 whitespace-nowrap" onclick="getAIRecommendations()">
+                    Curate Recommendations
+                </button>
+</div>
+<div class="mt-8" id="recommendations-result"></div>
+</div>
+</section>
+
+<!-- Personalized Recommendations Section -->
+<section class="max-w-screen-2xl mx-auto px-8 py-16 mb-16">
+<div class="mb-12">
+<h2 class="text-3xl font-headline font-bold text-on-surface mb-2 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">insights</span>
+Curated For You
+</h2>
+<p class="text-on-surface-variant/70">Intelligent recommendations based on your reading history and preferences</p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+<!-- User Recommendations (if logged in) -->
+<div class="bg-surface-container-high rounded-2xl p-6 border border-outline-variant/20" id="personal-recs-container" style="display:none;">
+<h3 class="text-lg font-bold text-on-surface mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">star</span>
+Just For You
+</h3>
+<div class="space-y-3" id="personal-recommendations">
+<div class="text-on-surface-variant text-sm">Loading recommendations...</div>
+</div>
+</div>
+
+<!-- Trending Books -->
+<div class="bg-surface-container-high rounded-2xl p-6 border border-outline-variant/20">
+<h3 class="text-lg font-bold text-on-surface mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">trending_up</span>
+Trending Now
+</h3>
+<div class="space-y-3" id="trending-recommendations">
+<div class="text-on-surface-variant text-sm">Loading trending books...</div>
+</div>
+</div>
+</div>
+
+<!-- Recommendations by Genre -->
+<div class="mb-8">
+<h3 class="text-lg font-bold text-on-surface mb-4">Explore by Genre</h3>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="genre-recommendations-grid">
+<button class="bg-surface-container-high hover:bg-primary/20 text-on-surface rounded-lg py-3 px-4 text-sm font-bold transition-all" onclick="loadGenreRecommendations('Fiction')">Fiction</button>
+<button class="bg-surface-container-high hover:bg-primary/20 text-on-surface rounded-lg py-3 px-4 text-sm font-bold transition-all" onclick="loadGenreRecommendations('Mystery')">Mystery</button>
+<button class="bg-surface-container-high hover:bg-primary/20 text-on-surface rounded-lg py-3 px-4 text-sm font-bold transition-all" onclick="loadGenreRecommendations('Science')">Science</button>
+<button class="bg-surface-container-high hover:bg-primary/20 text-on-surface rounded-lg py-3 px-4 text-sm font-bold transition-all" onclick="loadGenreRecommendations('History')">History</button>
+</div>
+</div>
+</section>
+
+<!-- Genre Recommendations Modal -->
+<div id="genre-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+<div class="bg-surface-container-highest rounded-2xl p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+<div class="flex justify-between items-center mb-6">
+<h3 class="text-2xl font-bold text-on-surface" id="genre-modal-title">Recommendations</h3>
+<button onclick="document.getElementById('genre-modal').classList.add('hidden')" class="text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="genre-modal-content"></div>
+</div>
+</div>
+
+<!-- Browse Section -->
+<section class="max-w-screen-2xl mx-auto px-8 py-24 books-section">
+<div class="flex justify-between items-end mb-16">
+<div>
+<h2 class="text-4xl font-headline font-bold text-on-surface">Permanent Collection</h2>
+<div class="h-0.5 w-24 bg-primary-container mt-4"></div>
+</div>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-12 books-container" id="books">
+<!-- Books populated by JS -->
+</div>
+</section>
+</main>
+<footer class="bg-background w-full border-t border-outline-variant/10">
+<div class="flex flex-col md:flex-row justify-between items-center w-full px-12 py-16 gap-8 max-w-screen-2xl mx-auto">
+<div class="flex flex-col items-center md:items-start gap-2">
+<div class="text-lg font-bold text-primary-container font-headline">The Archive</div>
+<p class="text-on-surface-variant font-body text-xs uppercase tracking-widest">© 2026 Harikrishnan. All rights reserved.</p>
+</div>
+<div class="flex gap-10">
+<div class="flex flex-col gap-3">
+<span class="text-primary-container font-label text-[10px] uppercase tracking-[0.2em] font-bold">Policy</span>
+<a class="text-on-surface-variant hover:text-primary text-xs uppercase transition-colors" href="#">Privacy</a>
+<a class="text-on-surface-variant hover:text-primary text-xs uppercase transition-colors" href="#">Terms</a>
+</div>
+<div class="flex flex-col gap-3">
+<span class="text-primary-container font-label text-[10px] uppercase tracking-[0.2em] font-bold">Service</span>
+<a class="text-on-surface-variant hover:text-primary text-xs uppercase transition-colors" href="#">Shipping</a>
+<a class="text-on-surface-variant hover:text-primary text-xs uppercase transition-colors" href="#">Support</a>
+</div>
+</div>
+<div class="flex gap-6">
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer transition-colors" data-icon="public">public</span>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer transition-colors" data-icon="share">share</span>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer transition-colors" data-icon="mail">mail</span>
+</div>
+</div>
+</footer>
+<script>
+let allBooks = [];
+
+// Check if user is logged in
+function checkLoginStatus() {
+    const token = localStorage.getItem("token");
+    const userName = localStorage.getItem("user_name");
+    const userRole = localStorage.getItem("user_role");
+
+    if (token) {
+        document.getElementById("nav-login").style.display = "none";
+        document.getElementById("nav-register").style.display = "none";
+        document.getElementById("nav-logout").style.display = "flex";
+        document.getElementById("nav-my-books").style.display = "inline";
+        // Only show Admin link to users with admin role
+        document.getElementById("nav-admin").style.display = (userRole === "admin") ? "inline" : "none";
+
+        document.getElementById("user-section").style.display = "flex";
+        document.getElementById("user-name").textContent = userName || "User";
+    } else {
+        document.getElementById("nav-login").style.display = "inline";
+        document.getElementById("nav-register").style.display = "inline";
+        document.getElementById("nav-logout").style.display = "none";
+        document.getElementById("nav-my-books").style.display = "none";
+        document.getElementById("nav-admin").style.display = "none";
+        document.getElementById("user-section").style.display = "none";
+    }
+}
+
+// Logout function - clears all stored keys
+function logout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("user_id");
+    localStorage.removeItem("user_name");
+    localStorage.removeItem("user_role");
+    window.location.href = "/";
+}
+
+// Fetch books
+async function fetchBooks() {
+    try {
+        const res = await fetch('/api/books/');
+        allBooks = await res.json();
+        displayBooks(allBooks);
+    } catch (err) {
+        console.error("Error fetching books:", err);
+        // Fallback for demo if API doesn't exist
+        displayBooks([]);
+    }
+}
+
+// Display books
+function displayBooks(books) {
+    const container = document.getElementById('books');
+    container.innerHTML = '';
+
+    if (books.length === 0) {
+        container.innerHTML = "<div class='col-span-full py-20 text-center text-on-surface-variant/40 font-headline italic'>The vault is currently empty...</div>";
+        return;
+    }
+
+    books.forEach(book => {
+        const div = document.createElement('div');
+        div.className = 'group cursor-pointer';
+
+        div.innerHTML = `
+            <div class="aspect-[2/3] bg-surface-container-low rounded-lg mb-4 overflow-hidden book-3d-card shadow-md">
+                <img src="${book.image_url || 'https://via.placeholder.com/400x600?text=The+Archive'}" 
+                     class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
+                     alt="${book.title}"
+                     loading="lazy"
+                     decoding="async"
+                     onerror="this.src='https://via.placeholder.com/400x600?text=The+Archive'">
+            </div>
+            <h3 class="font-headline font-bold text-on-surface group-hover:text-primary transition-colors line-clamp-1">${book.title}</h3>
+            <p class="text-on-surface-variant text-[10px] uppercase tracking-widest mt-1">${book.author}</p>
+            <div class="mt-4 flex items-center justify-between">
+                <span class="text-[10px] font-bold ${book.available_copies > 0 ? 'text-primary' : 'text-on-surface-variant/40'}">
+                    ${book.available_copies > 0 ? `${book.available_copies} COPIES AVAILABLE` : 'OUT OF LOAN'}
+                </span>
+            </div>
+            <div class="mt-3">
+                ${
+                    book.available_copies > 0
+                    ? `<button class="w-full bg-surface-container-high text-on-surface text-[10px] font-bold uppercase py-2.5 rounded hover:bg-primary hover:text-on-primary transition-all tracking-widest" onclick="borrow(${book.id})">Borrow Edition</button>`
+                    : `<button class="w-full bg-surface-container-high/50 text-on-surface-variant/40 text-[10px] font-bold uppercase py-2.5 rounded cursor-not-allowed tracking-widest" disabled>Reserved</button>`
+                }
+            </div>
+        `;
+
+        container.appendChild(div);
+    });
+}
+
+// AI Recommendations
+async function getAIRecommendations() {
+    const query = document.getElementById("ai-query").value.trim();
+
+    if (!query) {
+        alert("Please describe what you are seeking...");
+        return;
+    }
+
+    const resultDiv = document.getElementById("recommendations-result");
+    resultDiv.innerHTML = `
+        <div class="flex flex-col items-center py-12">
+            <div class="spinner"></div>
+            <p class="text-primary font-headline italic animate-pulse">Consulting the neural archive...</p>
+        </div>`;
+
+    try {
+        const response = await fetch("/api/ai/recommend", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query })
+        });
+
+        const data = await response.json();
+
+        if (data.success && data.recommendations.length > 0) {
+            let html = `
+                <div class="mb-8 flex flex-col md:flex-row justify-between items-end border-b border-outline-variant/10 pb-4">
+                    <div>
+                        <h3 class="text-2xl font-headline font-bold text-primary">Archive Response</h3>
+                        <p class="text-xs text-on-surface-variant/60 uppercase tracking-widest mt-1">
+                            Query: "${query}" • ${data.recommendations.length} connections found
+                        </p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 recommendations">`;
+
+            data.recommendations.forEach(book => {
+                html += `
+                    <div class="bg-surface-container-low border border-outline-variant/10 p-6 rounded-2xl hover:bg-surface-container-high transition-all relative group recommendation-card shadow-xl">
+                        <div class="absolute top-4 right-4 text-primary/20 group-hover:text-primary transition-colors">
+                            <span class="material-symbols-outlined">auto_awesome</span>
+                        </div>
+                        <h4 class="font-headline font-bold text-xl text-on-surface mb-1">${book.title}</h4>
+                        <p class="text-primary text-xs font-bold uppercase tracking-widest mb-4">${book.author}</p>
+                        
+                        <div class="bg-background/40 border-l-2 border-primary/50 p-4 rounded-r-lg mb-6 recommendation-reason">
+                            <p class="text-on-surface-variant text-sm italic leading-relaxed">"${book.reason}"</p>
+                        </div>
+
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-[10px] uppercase tracking-tighter text-on-surface-variant">Genre: ${book.genre}</span>
+                            <span class="text-[10px] font-bold text-primary">${book.available}</span>
+                        </div>
+
+                        <button class="w-full bg-primary text-on-primary font-bold py-3 rounded-xl hover:scale-[1.02] transition-transform text-sm shadow-lg shadow-primary/5 btn-borrow" onclick="borrow(${book.id})">
+                            Borrow This Work
+                        </button>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            resultDiv.innerHTML = html;
+        } else {
+            resultDiv.innerHTML = `<p class="text-on-surface-variant/60 text-center py-12 italic font-headline">
+                The oracle remains silent for "${query}". Please attempt a different invocation.
+            </p>`;
+        }
+    } catch (err) {
+        console.error("Error:", err);
+        resultDiv.innerHTML = '<p class="text-error text-center py-12">Transmission error. Please check your connection to the archive.</p>';
+    }
+}
+
+// Search functionality
+document.getElementById('search').addEventListener('input', function () {
+    const query = this.value.toLowerCase();
+
+    const filtered = allBooks.filter(book =>
+        book.title.toLowerCase().includes(query) ||
+        book.author.toLowerCase().includes(query) ||
+        (book.genre && book.genre.toLowerCase().includes(query))
+    );
+
+    displayBooks(filtered);
+});
+
+// Borrow book
+function borrow(bookId) {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        alert("Please enter your credentials to access the loans department.");
+        window.location.href = "/login";
+        return;
+    }
+
+    window.location.href = `/payment?book_id=${bookId}`;
+}
+
+// Allow Enter key in AI search
+document.getElementById('ai-query').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        getAIRecommendations();
+    }
+});
+
+// ===== MACHINE LEARNING RECOMMENDATION SYSTEM =====
+
+// Load personal recommendations for logged-in users
+async function loadPersonalRecommendations() {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    
+    try {
+        const response = await fetch('/api/recommendations/hybrid', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        
+        if (data.recommendations && data.recommendations.length > 0) {
+            document.getElementById('personal-recs-container').style.display = 'block';
+            const container = document.getElementById('personal-recommendations');
+            container.innerHTML = data.recommendations.map(rec => `
+                <div class="flex items-start justify-between p-3 bg-background/30 rounded-lg hover:bg-background/50 transition-all cursor-pointer" onclick="borrow(${rec.id})">
+                    <div class="flex-1">
+                        <p class="font-bold text-sm text-on-surface">${rec.title}</p>
+                        <p class="text-xs text-on-surface-variant mt-1">${rec.author}</p>
+                        <p class="text-[10px] text-primary mt-2 italic">${rec.reason}</p>
+                    </div>
+                    <span class="text-xs font-bold text-primary ml-2 whitespace-nowrap">${rec.available_copies > 0 ? '✓ Available' : 'Out'}</span>
+                </div>
+            `).join('');
+        }
+    } catch (error) {
+        console.error('Error loading recommendations:', error);
+    }
+}
+
+// Load trending books
+async function loadTrendingRecommendations() {
+    try {
+        const response = await fetch('/api/recommendations/trending');
+        const data = await response.json();
+        
+        if (data.recommendations && data.recommendations.length > 0) {
+            const container = document.getElementById('trending-recommendations');
+            container.innerHTML = data.recommendations.map(rec => `
+                <div class="flex items-start justify-between p-3 bg-background/30 rounded-lg hover:bg-background/50 transition-all cursor-pointer" onclick="borrow(${rec.id})">
+                    <div class="flex-1">
+                        <p class="font-bold text-sm text-on-surface">${rec.title}</p>
+                        <p class="text-xs text-on-surface-variant mt-1">${rec.author}</p>
+                        <p class="text-[10px] text-primary mt-2 italic">📈 ${rec.reason}</p>
+                    </div>
+                    <span class="text-xs font-bold text-primary ml-2 whitespace-nowrap">${rec.available_copies > 0 ? '✓' : '○'}</span>
+                </div>
+            `).join('');
+        }
+    } catch (error) {
+        console.error('Error loading trending:', error);
+    }
+}
+
+// Load recommendations by genre
+async function loadGenreRecommendations(genre) {
+    try {
+        const response = await fetch(`/api/recommendations/genre/${genre}`);
+        const data = await response.json();
+        
+        if (data.recommendations && data.recommendations.length > 0) {
+            document.getElementById('genre-modal-title').textContent = `${genre} - Recommended Reads`;
+            const container = document.getElementById('genre-modal-content');
+            container.innerHTML = data.recommendations.map(rec => `
+                <div class="bg-surface-container cursor-pointer hover:bg-surface-container-high transition-all rounded-lg p-4" onclick="borrow(${rec.id})">
+                    ${rec.image_url ? `<img src="${rec.image_url}" alt="${rec.title}" class="w-full h-40 object-cover rounded-lg mb-3">` : ''}
+                    <h4 class="font-bold text-sm text-on-surface mb-1">${rec.title}</h4>
+                    <p class="text-xs text-on-surface-variant">${rec.author}</p>
+                    <p class="text-[10px] text-primary mt-2 font-bold">${rec.available_copies > 0 ? 'Available' : 'On Loan'}</p>
+                </div>
+            `).join('');
+            document.getElementById('genre-modal').classList.remove('hidden');
+        }
+    } catch (error) {
+        console.error('Error loading genre recommendations:', error);
+    }
+}
+
+// Initialize on page load
+window.addEventListener('load', function() {
+    checkLoginStatus();
+    fetchBooks();
+    loadTrendingRecommendations();
+    loadPersonalRecommendations();
+});
+</script>
+</body></html>
